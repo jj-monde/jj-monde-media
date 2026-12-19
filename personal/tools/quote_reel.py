@@ -62,7 +62,37 @@ def _photo_bg(path, size):
     return Image.composite(Image.new("RGB", size, (0, 0, 0)), img, shade)
 
 
-def quote_frame(quote, photo=None, size=(1080, 1920), center_y=0.6, max_size=72):
+def royal_quote(quote, photo=None, size=(1080, 1920), center_y=0.52, max_size=78, signature="Janet"):
+    """Royal French quote card: damask (or a darkened photo), ornate gold frame, ivory Cormorant quote,
+    gold script signature."""
+    import royal_style as R
+    W, H = size
+    img = _photo_bg(photo, size) if photo else R.royal_background(size)
+    R.ornate_frame(img, 44)
+    d = ImageDraw.Draw(img); fs = max_size
+    while True:
+        f = R.F(R.CORM, fs, 600); mw = int(W * 0.78)
+        paras = [_wrap(d, p, f, mw) for p in quote.split("\n")]
+        while any(len(p) > 1 and len(p[-1].split()) == 1 for p in paras) and mw > W * 0.55:
+            mw -= 30; paras = [_wrap(d, p, f, mw) for p in quote.split("\n")]  # no one-word last lines
+        lh = int(fs * 1.18); n = sum(len(p) for p in paras)
+        total = n * lh + (len(paras) - 1) * int(fs * 0.35) + 230
+        y0 = int(H * center_y - total / 2)
+        if (y0 + total <= H - 380 and y0 >= 200) or fs <= 44: break
+        fs -= 2
+    R.text(img, "\u269C", R.F(R.SYM, 70), y0 - 10, None); y = y0 + 110
+    for p in paras:
+        for ln in p:
+            R.text(img, ln, f, y, R.IVORY); y += lh
+        y += int(fs * 0.35)
+    R.flourish(img, y + 30, 110)
+    if signature: R.text(img, signature, R.F(R.SCRIPT, 84), y + 70, None)
+    return img
+
+
+def quote_frame(quote, photo=None, size=(1080, 1920), center_y=0.6, max_size=72, style="royal"):
+    if style == "royal":
+        return royal_quote(quote, photo, size, 0.5 if size[1] < 1500 else 0.52, 70 if size[1] < 1500 else 90)
     W, H = size
     img = _photo_bg(photo, size) if photo else _fallback_bg(size)
     d = ImageDraw.Draw(img)
