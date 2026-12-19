@@ -90,7 +90,37 @@ def royal_quote(quote, photo=None, size=(1080, 1920), center_y=0.52, max_size=78
     return img
 
 
-def quote_frame(quote, photo=None, size=(1080, 1920), center_y=0.6, max_size=72, style="royal"):
+def wave_quote(quote, photo=None, size=(1080, 1920), signature="Janet"):
+    """Modern royal quote card: navy gradient with gold-edged waves (or a darkened photo with the waves
+    over its bottom), Times-style serif quote in ivory, italic signature in gold."""
+    import wave_style as S
+    W, H = size
+    if photo:
+        img = _photo_bg(photo, size); S.waves(img, 0.84 if H > 1500 else 0.82, True); S.frame(img)
+    else:
+        img = S.wave_background(size)
+    d = ImageDraw.Draw(img); fs = 84 if H > 1500 else 70
+    limit = int(H * (0.78 if H > 1500 else 0.76))
+    while True:
+        f = S.F(S.SERIF, fs); paras = [S.wrap(d, p, f, int(W * 0.78)) for p in quote.split("\n")]
+        lh = int(fs * 1.2); n = sum(len(p) for p in paras)
+        total = n * lh + (len(paras) - 1) * int(fs * 0.35) + 150
+        y0 = int(H * (0.42 if H > 1500 else 0.44) - total / 2)
+        if (y0 + total <= limit and y0 >= 160) or fs <= 44: break
+        fs -= 2
+    y = y0
+    for p in paras:
+        for ln in p:
+            S.text(img, ln, f, y, S.IVORY); y += lh
+        y += int(fs * 0.35)
+    S.rule(img, y + 24)
+    if signature: S.text(img, "\u2014 " + signature, S.F(S.SERIF_I, 50), y + 64, None)
+    return img
+
+
+def quote_frame(quote, photo=None, size=(1080, 1920), center_y=0.6, max_size=72, style="wave"):
+    if style == "wave":
+        return wave_quote(quote, photo, size)
     if style == "royal":
         return royal_quote(quote, photo, size, 0.5 if size[1] < 1500 else 0.52, 70 if size[1] < 1500 else 90)
     W, H = size
@@ -119,8 +149,8 @@ def quote_frame(quote, photo=None, size=(1080, 1920), center_y=0.6, max_size=72,
     return img
 
 
-def quote_post(quote, photo=None):
-    return quote_frame(quote, photo, (1080, 1350), 0.55, 66)
+def quote_post(quote, photo=None, style="wave"):
+    return quote_frame(quote, photo, (1080, 1350), 0.55, 66, style)
 
 
 def make_reel(img, out_mp4, seconds=8):
